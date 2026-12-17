@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository.
+
+## What this is
+
+A Sheet-driven interactive timeline of news-demand inflection points (Reid
+Williams's Knight-Wallace research on a demand-side theory of local
+journalism), embedded in a post on Dispatches, his Ghost blog. See README.md
+for the pipeline.
+
+**The live Google Sheet is the source of truth.** `News Demand Timeline.xlsx`
+is a snapshot for development. Never "fix" entry content here; corrections
+belong in the Sheet.
+
+## Rules that matter
+
+- `apps-script/00-helpers.gs`, `10-bundle.gs` and `30-validate.gs` must stay
+  pure (no SpreadsheetApp outside `readGrids()`): `scripts/load-apps-script.mjs`
+  runs them in Node against the `.xlsx`, so the local build and tests use the
+  Sheet's real code. Only `20-publish.gs` talks to Google and GitHub.
+- The JSON shape is documented at the top of `10-bundle.gs`. Change the
+  bundler and `web/timeline.html` together, and keep `tests/` passing.
+- The **Private notes** column must never reach `timeline.json` or
+  `timeline.csv`. The bundler reads columns by header name and simply has no
+  mapping for it; keep it that way. A test guards this.
+- `web/timeline.html` is pasted into a Ghost HTML card: no external scripts,
+  fonts or stylesheets; all CSS scoped under `#ndt`; it must work both from
+  `data-src` (the post) and from `window.NDT_DATA` (the Sheet's preview).
+- Entry IDs are public link anchors (`#ndt-<id>`); never rename them in bulk.
+- Phone first. Check changes at 390px wide and at desktop width
+  (`npm run preview`), and keep touch targets at least 44px.
+
+## Commands
+
+```bash
+npm run build    # xlsx → data/timeline.json + data/timeline.csv, prints validation problems
+npm test
+npm run preview  # http://localhost:8318/web/preview/
+```
+
+## Writing
+
+Entry text is public-facing research. Say who a cited scholar is and what
+field they work in; keep claims as hedged as the Confidence column says.

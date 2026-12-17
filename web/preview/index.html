@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local preview — news demand timeline in a fake Dispatches post</title>
+<style>
+  /* A stand-in for a Ghost post page: a centered ~720px content column. */
+  body { margin: 0; background: #fff; color: #17191C; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: center; height: 60px; padding: 0 20px; border-bottom: 1px solid #EEF0F2; font-weight: 600; }
+  .gh-content { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  .kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #8A2E12; }
+  h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(32px, 6vw, 52px); line-height: 1.05; margin: 10px 0 14px; }
+  .dek, .gh-content > p { font-family: Georgia, serif; font-size: 19px; line-height: 1.55; color: #3D434A; }
+</style>
+</head>
+<body>
+<header><span>Dispatches</span><span>Subscribe</span></header>
+<main class="gh-content">
+  <div class="kicker">Demand-side journalism</div>
+  <h1>When demand for news shifted</h1>
+  <p class="dek">Policies, market shocks and civic changes that may have changed how much people want news — filed by which explanation of decline each one supports.</p>
+  <p>[Intro paragraph from the post.]</p>
+  <div id="slot"></div>
+  <p>[The post continues after the timeline.]</p>
+</main>
+<script>
+  // Load the embed exactly as pasted into Ghost, pointed at the local data.
+  fetch('../timeline.html').then(function (r) { return r.text(); }).then(function (html) {
+    var slot = document.getElementById('slot');
+    slot.innerHTML = html.replace(/data-src="[^"]*"/, 'data-src="../../data/timeline.json"');
+    slot.querySelectorAll('script').forEach(function (old) {
+      var s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s);
+    });
+  });
+</script>
+</body>
+</html>

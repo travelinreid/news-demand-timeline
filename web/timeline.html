@@ -1,0 +1,521 @@
+<!-- ============================================================
+     News Demand Timeline — Ghost embed
+     Paste this entire file into an HTML card in the Dispatches post.
+     ONE thing to configure: data-src on the first <div> below — the raw
+     URL of data/timeline.json in the timeline's GitHub repo.
+     Self-contained: no external scripts, fonts or stylesheets. It only
+     fetches the JSON (and links to the CSV next to it).
+     ============================================================ -->
+<div id="ndt" class="ndt" data-src="https://raw.githubusercontent.com/OWNER/REPO/main/data/timeline.json">
+  <p class="ndt-status">Loading the timeline…</p>
+  <noscript><p class="ndt-status">This interactive timeline needs JavaScript. The underlying data is published as a CSV in the timeline’s GitHub repository.</p></noscript>
+</div>
+<style>
+  /* Fonts inherit from the Dispatches theme. --ndt-ui is for labels, chips,
+     dates and controls; --ndt-read is for anything a reader reads at length. */
+  #ndt { --ndt-ui: var(--gh-font-heading, inherit); --ndt-read: var(--gh-font-body, inherit);
+    --ndt-ink: #17191C; --ndt-ink-2: #2E3338; --ndt-muted: #5B6168; --ndt-line: #E3E5E8; --ndt-line-2: #EEF0F2;
+    --ndt-panel: #F5F6F7; --ndt-bg: #FFFFFF; --ndt-warn-bg: #FBE6DC; --ndt-warn: #8A2E12;
+    --ndt-sticky-top: 0px; --ndt-max: 1040px;
+    box-sizing: border-box; position: relative; width: min(var(--ndt-max), calc(var(--ndt-vw, 100vw) - 32px));
+    margin: 2em 0 2em calc(50% - min(var(--ndt-max), calc(var(--ndt-vw, 100vw) - 32px)) / 2);
+    color: var(--ndt-ink); background: var(--ndt-bg); font-family: var(--ndt-ui); font-size: 16px; line-height: 1.4;
+    -webkit-text-size-adjust: 100%; }
+  #ndt *, #ndt *::before, #ndt *::after { box-sizing: border-box; }
+  #ndt p, #ndt h3, #ndt h4, #ndt ul { margin: 0; padding: 0; }
+  #ndt button { font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }
+  #ndt a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  #ndt :focus-visible { outline: 2px solid var(--ndt-ink); outline-offset: 2px; border-radius: 4px; }
+  #ndt .ndt-status { padding: 24px 0; color: var(--ndt-muted); font-size: 15px; }
+  #ndt .ndt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---- chips ---- */
+  #ndt .ndt-chips { display: flex; gap: 8px; }
+  #ndt .ndt-chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; flex: none;
+    border-radius: 999px; border: 1.5px solid #D5D8DC; background: var(--ndt-bg); color: var(--ndt-muted);
+    font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+  #ndt .ndt-chip[aria-pressed="true"] { border-color: var(--lane); background: var(--lane-soft); color: var(--ndt-ink); }
+  #ndt .ndt-chip-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #9AA0A6; flex: none; }
+  #ndt .ndt-chip[aria-pressed="true"] .ndt-chip-dot { background: var(--lane); border-color: var(--lane); }
+  #ndt .ndt-chip--local { color: var(--ndt-ink-2); }
+  #ndt .ndt-chip--local[aria-pressed="true"] { background: var(--ndt-ink); border-color: var(--ndt-ink); color: #FFF; }
+  #ndt .ndt-chip svg { flex: none; }
+
+  /* ---- overview strip ---- */
+  #ndt .ndt-strip { position: relative; }
+  #ndt .ndt-band { position: absolute; top: 0; bottom: 0; left: 0;
+    background: repeating-linear-gradient(135deg, #E6E8EB 0 2px, transparent 2px 6px); }
+  #ndt .ndt-srow { position: relative; }
+  #ndt .ndt-sdot { position: absolute; border-radius: 50%; padding: 0; border: 0; background: var(--lane); }
+  #ndt .ndt-sdot.is-idea { background: var(--ndt-bg); border: 1.5px solid var(--lane); }
+  #ndt .ndt-sdot.is-dim { opacity: 0.15; }
+  #ndt .ndt-sdot.is-sel { box-shadow: 0 0 0 2px var(--ndt-bg), 0 0 0 4px var(--ndt-ink); }
+  #ndt .ndt-ticks { position: relative; height: 14px; font-size: 11px; color: var(--ndt-muted); font-variant-numeric: tabular-nums; }
+  #ndt .ndt-ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  #ndt .ndt-ticks span:first-child { transform: none; }
+  #ndt .ndt-ticks span.is-end { transform: translateX(-100%); }
+  #ndt .ndt-here { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ndt-ink);
+    border-radius: 1px; pointer-events: none; transition: left 120ms linear; }
+
+  /* ---- confidence pills ---- */
+  #ndt .ndt-conf { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--ndt-ink-2); background: #EDEFF2; }
+  #ndt .ndt-conf--debated { background: var(--ndt-bg); border: 1px solid #B9BEC4; }
+  #ndt .ndt-conf--contested { background: var(--ndt-warn-bg); color: var(--ndt-warn); }
+  #ndt .ndt-conf--idea { background: var(--ndt-bg); border: 1px dashed #8A9096; }
+
+  /* ---- entry detail (shared) ---- */
+  #ndt .ndt-detail { display: flex; flex-direction: column; gap: 16px; }
+  #ndt .ndt-label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ndt-muted); }
+  #ndt .ndt-prose { margin-top: 6px; font-family: var(--ndt-read); font-size: 17px; line-height: 1.5; }
+  #ndt .ndt-prose--sm { font-size: 15px; color: var(--ndt-ink-2); }
+  #ndt .ndt-box { padding: 12px 14px; border-radius: 10px; background: #F1F3F5; }
+  #ndt .ndt-box--counter { background: var(--ndt-warn-bg); }
+  #ndt .ndt-box--counter .ndt-label { color: var(--ndt-warn); }
+  #ndt .ndt-box a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; }
+  #ndt .ndt-small { font-size: 13px; line-height: 1.45; color: var(--ndt-muted); }
+  #ndt .ndt-small strong { color: var(--ndt-ink); font-weight: 600; }
+  #ndt .ndt-flag { display: flex; gap: 6px; align-items: center; }
+  #ndt .ndt-copy { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0;
+    background: none; font-size: 14px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+  /* ---- key ---- */
+  #ndt .ndt-key { margin-top: 20px; padding: 24px 16px 28px; background: var(--ndt-panel); border-radius: 14px; }
+  #ndt .ndt-key h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  #ndt .ndt-key h4 { font-size: 14px; font-weight: 600; margin: 22px 0 10px; }
+  #ndt .ndt-key-intro { font-family: var(--ndt-read); font-size: 16px; line-height: 1.5; color: var(--ndt-ink-2); margin-bottom: 16px; }
+  #ndt .ndt-key-lanes, #ndt .ndt-key-conf { display: grid; gap: 12px; list-style: none; }
+  #ndt .ndt-key-lanes li { display: flex; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--ndt-ink-2); }
+  #ndt .ndt-key-lanes li::before { content: ""; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: var(--lane); flex: none; }
+  #ndt .ndt-key-conf li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; line-height: 1.45; color: var(--ndt-ink-2); }
+  #ndt .ndt-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
+  #ndt .ndt-btn { display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 16px; border-radius: 10px;
+    font-size: 15px; font-weight: 500; text-decoration: none; border: 1px solid #C9CDD2; background: var(--ndt-bg); color: var(--ndt-ink); }
+  #ndt .ndt-btn--primary { background: var(--ndt-ink); border-color: var(--ndt-ink); color: #FFF; }
+  #ndt .ndt-updated { margin-top: 16px; font-size: 12px; color: var(--ndt-muted); }
+
+  /* ================= narrow (phone) ================= */
+  #ndt.is-narrow { width: var(--ndt-vw, 100vw); margin-left: calc(50% - var(--ndt-vw, 100vw) / 2); }
+  #ndt.is-narrow .ndt-bar { position: sticky; top: var(--ndt-sticky-top); z-index: 5; padding: 10px 0 8px;
+    background: var(--ndt-bg); border-top: 1px solid var(--ndt-line); border-bottom: 1px solid var(--ndt-line); }
+  #ndt.is-narrow .ndt-chips { overflow-x: auto; padding: 0 16px 2px; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  #ndt.is-narrow .ndt-chips::-webkit-scrollbar { display: none; }
+  #ndt.is-narrow .ndt-strip { margin: 10px 16px 0; }
+  #ndt.is-narrow .ndt-srow { height: 9px; }
+  #ndt.is-narrow .ndt-sdot { top: 1px; width: 7px; height: 7px; margin-left: -3.5px; }
+  #ndt.is-narrow .ndt-count { display: flex; justify-content: space-between; align-items: center; margin: 6px 16px 0;
+    font-size: 12px; color: var(--ndt-muted); }
+  #ndt.is-narrow .ndt-count a { color: var(--ndt-ink); }
+  #ndt .ndt-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding-right: 16px; }
+  #ndt .ndt-rails { position: relative; }
+  #ndt .ndt-rail { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--lane); opacity: 0.22; }
+  #ndt .ndt-rail.is-off { opacity: 0.07; }
+  #ndt .ndt-rail--gap { width: 0; background: none; border-left: 2px dotted var(--lane); opacity: 0.4; }
+  #ndt .ndt-rdot { position: absolute; top: 21px; width: 10px; height: 10px; margin-left: -4px; border-radius: 50%;
+    background: var(--lane); box-shadow: 0 0 0 2px var(--ndt-bg); }
+  #ndt .ndt-rdot.is-idea { background: var(--ndt-bg); border: 2px solid var(--lane); box-shadow: none; }
+  #ndt .ndt-ctx { position: absolute; top: 22px; left: 18px; width: 8px; height: 8px; background: var(--ndt-muted); transform: rotate(45deg); }
+  #ndt .ndt-era h3 { padding: 26px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ndt-ink-2); border-bottom: 1px solid var(--ndt-ink); }
+  #ndt .ndt-gap { height: 44px; }
+  #ndt .ndt-gap p { display: flex; align-items: center; height: 100%; font-family: var(--ndt-read); font-style: italic; font-size: 14px; color: var(--ndt-muted); }
+  #ndt .ndt-body { padding: 14px 0; border-bottom: 1px solid var(--ndt-line-2); }
+  #ndt .ndt-item h4 { font-size: inherit; font-weight: inherit; }
+  #ndt .ndt-head { display: flex; gap: 10px; width: 100%; margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  #ndt .ndt-head-main { flex: 1; min-width: 0; display: block; }
+  #ndt .ndt-date { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  #ndt .ndt-date b { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  #ndt .ndt-date span { font-size: 13px; color: var(--ndt-muted); }
+  #ndt .ndt-title { display: block; margin-top: 3px; font-size: 16px; line-height: 1.32; font-weight: 500; }
+  #ndt .ndt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 9px; font-size: 12px; color: var(--ndt-muted); }
+  #ndt .ndt-meta-scope { display: inline-flex; align-items: center; gap: 4px; }
+  #ndt .ndt-chev { flex: none; margin-top: 4px; color: var(--ndt-muted); transition: transform 150ms; }
+  #ndt .ndt-head[aria-expanded="true"] .ndt-chev { transform: rotate(180deg); }
+  #ndt .ndt-item .ndt-detail { margin-top: 14px; }
+  #ndt .ndt-empty { margin: 24px 16px; color: var(--ndt-muted); font-size: 15px; }
+  #ndt.is-narrow .ndt-key { margin: 20px 0 0; border-radius: 0; }
+
+  /* ================= wide (desktop) ================= */
+  #ndt .ndt-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  #ndt .ndt-top .ndt-count { font-size: 13px; color: var(--ndt-muted); }
+  #ndt .ndt-top .ndt-count a { color: var(--ndt-ink); }
+  #ndt .ndt-search { display: flex; align-items: center; gap: 8px; height: 44px; width: 300px; max-width: 100%; padding: 0 12px;
+    border: 1px solid #C9CDD2; border-radius: 10px; color: var(--ndt-muted); }
+  #ndt .ndt-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 14px; color: var(--ndt-ink); }
+  #ndt .ndt-search:focus-within { border-color: var(--ndt-ink); }
+  #ndt.is-wide .ndt-chips { flex-wrap: wrap; margin-top: 12px; }
+  #ndt .ndt-overview { margin-top: 16px; padding: 16px 20px 12px; border: 1px solid var(--ndt-line); border-radius: 14px; }
+  #ndt .ndt-orow { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-items: center; height: 30px; }
+  #ndt .ndt-oname { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+  #ndt .ndt-oname::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--lane); }
+  #ndt.is-wide .ndt-srow { height: 30px; }
+  #ndt.is-wide .ndt-srow::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 1px; background: var(--ndt-line); }
+  #ndt.is-wide .ndt-sdot { top: 9px; width: 12px; height: 12px; margin-left: -6px; cursor: pointer; }
+  #ndt.is-wide .ndt-sdot.is-idea { border-width: 2px; }
+  #ndt.is-wide .ndt-ticks { height: 16px; font-size: 12px; }
+  #ndt .ndt-oaxis { display: grid; grid-template-columns: 136px minmax(0, 1fr); margin-top: 6px; }
+  #ndt .ndt-oaxis > span { font-size: 11px; line-height: 1.3; color: var(--ndt-muted); }
+  #ndt .ndt-panes { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 32px; margin-top: 20px; align-items: start; }
+  #ndt .ndt-listbox { height: 600px; overflow-y: auto; border: 1px solid var(--ndt-line); border-radius: 14px; overscroll-behavior: contain; }
+  #ndt .ndt-lera { position: sticky; top: 0; z-index: 1; padding: 10px 16px 8px; background: var(--ndt-panel); border-bottom: 1px solid var(--ndt-line);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ndt-ink-2); }
+  #ndt .ndt-lrow { display: grid; grid-template-columns: 86px minmax(0, 1fr) 10px; gap: 12px; align-items: start; width: 100%; margin: 0;
+    padding: 11px 16px; text-align: left; border: 0; border-bottom: 1px solid var(--ndt-line-2); background: var(--ndt-bg); cursor: pointer; font-size: 14px; line-height: 1.35; }
+  #ndt .ndt-lrow:hover { background: #F7F8F9; }
+  #ndt .ndt-lrow[aria-current="true"] { background: #E9ECEF; font-weight: 500; }
+  #ndt .ndt-lrow b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #ndt .ndt-ldots { display: flex; flex-direction: column; gap: 3px; padding-top: 5px; }
+  #ndt .ndt-ldots i { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--lane); }
+  #ndt .ndt-ldots i.is-idea { background: var(--ndt-bg); border: 2px solid var(--lane); }
+  #ndt .ndt-pane { position: sticky; top: calc(var(--ndt-sticky-top) + 16px); padding-top: 4px; }
+  #ndt .ndt-pane .ndt-date b { font-size: 30px; }
+  #ndt .ndt-pane .ndt-date span { font-size: 15px; }
+  #ndt .ndt-pane h4 { margin: 6px 0 12px; font-family: var(--ndt-read); font-weight: 500; font-size: 28px; line-height: 1.18; }
+  #ndt .ndt-pane .ndt-meta { margin-top: 0; font-size: 13px; }
+  #ndt .ndt-pane .ndt-detail { margin-top: 22px; gap: 18px; }
+  #ndt .ndt-pane .ndt-prose { font-size: 19px; }
+  #ndt .ndt-pane .ndt-prose--sm { font-size: 16px; }
+  #ndt.is-wide .ndt-key { margin-top: 28px; padding: 22px 24px; }
+  #ndt.is-wide .ndt-key-lanes { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+  #ndt.is-wide .ndt-key-conf { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  #ndt.is-wide .ndt-actions { flex-direction: row; flex-wrap: wrap; }
+  #ndt.is-wide .ndt-btn { height: 44px; font-size: 14px; }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('ndt');
+  if (!root || root.getAttribute('data-ndt-ready')) return;
+  root.setAttribute('data-ndt-ready', '1');
+
+  var WIDE_AT = 760;
+  var CONF = {
+    'well-documented': { label: 'Well documented', desc: 'It happened as described, and its direct effect is well established.' },
+    'debated': { label: 'Debated', desc: 'A plausible mechanism; how much it mattered is debated or unmeasured.' },
+    'contested': { label: 'Contested', desc: 'Serious scholars dispute the causal claim.' },
+    'idea': { label: 'Idea', desc: 'A book, study or argument that shaped how the period is understood. Drawn as a hollow dot.' }
+  };
+  var PIN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.33-6-11a6 6 0 1 1 12 0c0 5.67-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>';
+  var CHEV = '<svg class="ndt-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var FLAG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4h13l-2 4 2 4H4"/></svg>';
+  var SEARCH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+
+  var D, LANES = {}, S = { off: {}, local: false, q: '', open: '', sel: '' }, mode = '', src = root.getAttribute('data-src') || '';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function safeUrl(u) { return /^(https?:|mailto:)/i.test(u || '') ? u : ''; }
+  function laneVars(l) { return '--lane:' + l.color + ';--lane-soft:' + l.soft + ';'; }
+  function soften(hex) { // 14% tint on white for the pressed chip background
+    var h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var c = [0, 2, 4].map(function (i) { return Math.round(255 - (255 - parseInt(h.substr(i, 2), 16)) * 0.14); });
+    return 'rgb(' + c.join(',') + ')';
+  }
+
+  // ---------- data ----------
+  function prepare(data) {
+    D = data;
+    D.settings = D.settings || {};
+    D.lanes.forEach(function (l) { l.soft = soften(l.color); LANES[l.id] = l; });
+    D.entries.forEach(function (e) {
+      e.isIdea = e.confidence === 'idea';
+      e.hay = [e.title, e.how, e.case, e.counter, e.question, e.source, e.scope, e.type, e.date, e.detail].join(' ').toLowerCase();
+    });
+    var ys = D.entries.map(function (e) { return e.year; });
+    D.minY = Math.min.apply(null, ys);
+    D.maxY = Math.max.apply(null, ys.concat([new Date().getFullYear()]));
+    D.cut = Number(D.settings.compressBefore) || 0;
+    if (!(D.cut > D.minY + 10 && D.cut < D.maxY - 10)) D.cut = 0;
+    var h = (location.hash || '').match(/^#ndt-([\w-]+)$/);
+    var first = D.entries[0] ? D.entries[0].id : '';
+    if (h && D.entries.some(function (e) { return e.id === h[1]; })) { S.open = S.sel = h[1]; S.fromHash = true; }
+    else S.sel = first;
+  }
+  function xp(y) {
+    var lo = D.minY - 4, hi = D.maxY + 1;
+    if (!D.cut) return (y - lo) / (hi - lo) * 100;
+    return y < D.cut ? (y - lo) / (D.cut - lo) * 14 : 14 + (y - D.cut) / (hi - D.cut) * 86;
+  }
+  function visible(e) {
+    var laneOk = e.lanes.length === 0 || e.lanes.some(function (k) { return !S.off[k]; });
+    return laneOk && (!S.local || e.local) && (!S.q || e.hay.indexOf(S.q) >= 0);
+  }
+  function eraOf(y) {
+    var label = '';
+    (D.eras || []).forEach(function (er) { if (y >= er.start) label = er.label; });
+    return label;
+  }
+  function shown() { return D.entries.filter(visible); }
+  function countText(n) { return n === D.entries.length ? n + ' entries' : 'Showing ' + n + ' of ' + D.entries.length; }
+  function byId(id) { for (var i = 0; i < D.entries.length; i++) if (D.entries[i].id === id) return D.entries[i]; return null; }
+
+  // ---------- shared pieces ----------
+  function chips() {
+    var h = D.lanes.map(function (l) {
+      return '<button type="button" class="ndt-chip" data-act="lane" data-k="' + esc(l.id) + '" aria-pressed="' + !S.off[l.id] +
+        '" style="' + laneVars(l) + '"><span class="ndt-chip-dot"></span>' + esc(l.name) + '</button>';
+    }).join('');
+    return h + '<button type="button" class="ndt-chip ndt-chip--local" data-act="local" aria-pressed="' + S.local + '">' + PIN + 'Kalamazoo &amp; Michigan</button>';
+  }
+  function strip(isWide) {
+    var sel = isWide ? S.sel : S.open;
+    var rows = D.lanes.map(function (l) {
+      var dots = D.entries.filter(function (e) { return e.lanes.indexOf(l.id) >= 0; }).map(function (e) {
+        var cls = 'ndt-sdot' + (e.isIdea ? ' is-idea' : '') + ((S.off[l.id] || !visible(e)) ? ' is-dim' : '') + (sel === e.id ? ' is-sel' : '');
+        var pos = 'left:' + xp(e.year).toFixed(2) + '%;';
+        return '<button type="button" class="' + cls + '" style="' + pos + '" data-act="jump" data-id="' + esc(e.id) + '" aria-label="' + esc(e.date + ': ' + e.title) + '"' + (isWide ? '' : ' tabindex="-1"') + '></button>';
+      }).join('');
+      var r = '<div class="ndt-srow" style="' + laneVars(l) + '">' + dots + '</div>';
+      return isWide ? '<div class="ndt-orow" style="' + laneVars(l) + '"><span class="ndt-oname">' + esc(l.name) + '</span>' + r + '</div>' : r;
+    }).join('');
+    var band = D.cut ? '<div class="ndt-band" style="width:14%"></div>' : '';
+    var ticks = [D.minY];
+    if (isWide) { for (var y = Math.ceil(((D.cut || D.minY) + 10) / 10) * 10; y <= D.maxY - 8; y += 10) ticks.push(y); }
+    else { [1950, 1975, 2000].forEach(function (y) { if (y > (D.cut || D.minY) + 8 && y < D.maxY - 8) ticks.push(y); }); }
+    ticks.push(D.maxY);
+    var th = ticks.map(function (y, i) {
+      var last = i === ticks.length - 1;
+      return '<span' + (last ? ' class="is-end"' : '') + ' style="left:' + (i === 0 ? 0 : last ? 100 : xp(y).toFixed(2)) + '%">' + y + '</span>';
+    }).join('');
+    if (isWide) {
+      return '<div class="ndt-overview" aria-label="Overview of entries by lane and year"><div class="ndt-strip">' +
+        '<div style="position:absolute;top:0;bottom:0;left:136px;right:0">' + band + '</div>' + rows + '</div>' +
+        '<div class="ndt-oaxis"><span>' + (D.cut ? 'Years before ' + D.cut + ' compressed' : '') + '</span><div class="ndt-ticks">' + th + '</div></div></div>';
+    }
+    return '<div class="ndt-strip" aria-hidden="true">' + band + rows + '<span class="ndt-here" hidden></span></div><div class="ndt-ticks" aria-hidden="true" style="margin:4px 16px 0">' + th + '</div>';
+  }
+  function meta(e) {
+    return '<span class="ndt-conf ndt-conf--' + esc(e.confidence) + '">' + esc((CONF[e.confidence] || {}).label || e.confidence) + '</span>' +
+      '<span class="ndt-meta-scope">' + (e.local ? PIN : '') + esc([e.type, e.scope].filter(Boolean).join(' · ')) + '</span>';
+  }
+  function laneText(e) {
+    return e.lanes.length ? e.lanes.map(function (k) { return LANES[k] ? LANES[k].name : k; }).join(' + ') : 'Context';
+  }
+  function tellUrl(e) {
+    var u = safeUrl(D.settings.suggestUrl);
+    if (!u) return '';
+    return /^mailto:/i.test(u) ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'subject=' + encodeURIComponent('Timeline: ' + e.title) : u;
+  }
+  function detail(e) {
+    var h = '<div><div class="ndt-label">How it may have changed demand</div><p class="ndt-prose">' + esc(e.how) + '</p></div>';
+    if (e.case) h += '<div><div class="ndt-label">Who makes the case</div><p class="ndt-prose ndt-prose--sm">' + esc(e.case) + '</p></div>';
+    if (e.counter) h += '<div class="ndt-box ndt-box--counter"><div class="ndt-label">The counterargument</div><p class="ndt-prose ndt-prose--sm">' + esc(e.counter) + '</p></div>';
+    if (e.question) {
+      var t = tellUrl(e);
+      h += '<div class="ndt-box"><div class="ndt-label">Open question</div><p class="ndt-prose ndt-prose--sm">' + esc(e.question) + '</p>' +
+        (t ? '<a href="' + esc(t) + '" target="_blank" rel="noopener">Know the answer? Tell me →</a>' : '') + '</div>';
+    }
+    h += '<p class="ndt-small">Filed under <strong>' + esc(laneText(e)) + '</strong></p>';
+    if (e.source) {
+      var su = safeUrl(e.sourceUrl);
+      h += '<p class="ndt-small">Source: ' + (su ? '<a href="' + esc(su) + '" target="_blank" rel="noopener">' + esc(e.source) + '</a>' : esc(e.source)) + '</p>';
+    }
+    if (e.checking) h += '<p class="ndt-small ndt-flag">' + FLAG + 'Some details here are still being checked.</p>';
+    h += '<button type="button" class="ndt-copy" data-act="copy" data-id="' + esc(e.id) + '">Copy a link to this entry</button>';
+    return '<div class="ndt-detail">' + h + '</div>';
+  }
+  function key() {
+    var csv = D.settings.showCsv !== false && src ? src.replace(/\.json(\?.*)?$/, '.csv') : '';
+    var sug = safeUrl(D.settings.suggestUrl);
+    var updated = D.generated ? new Date(D.generated) : null;
+    return '<section class="ndt-key" id="ndt-key" aria-labelledby="ndt-key-h"><h3 id="ndt-key-h">How to read this</h3>' +
+      (D.settings.keyIntro ? '<p class="ndt-key-intro">' + esc(D.settings.keyIntro) + '</p>' : '') +
+      '<ul class="ndt-key-lanes">' + D.lanes.map(function (l) {
+        return '<li style="' + laneVars(l) + '"><span><strong>' + esc(l.name) + '.</strong> ' + esc(l.def) + '</span></li>';
+      }).join('') + '</ul><h4>How sure is the claim?</h4><ul class="ndt-key-conf">' +
+      Object.keys(CONF).map(function (k) {
+        return '<li><span class="ndt-conf ndt-conf--' + k + '">' + CONF[k].label + '</span><span>' + esc(CONF[k].desc) + '</span></li>';
+      }).join('') + '</ul>' +
+      ((sug || csv) ? '<div class="ndt-actions">' +
+        (sug ? '<a class="ndt-btn ndt-btn--primary" href="' + esc(sug) + '" target="_blank" rel="noopener">Suggest an entry or correction</a>' : '') +
+        (csv ? '<a class="ndt-btn" href="' + esc(csv) + '" download>Download the data (CSV)</a>' : '') + '</div>' : '') +
+      (updated && !isNaN(updated) ? '<p class="ndt-updated">Updated ' + updated.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '</p>' : '') +
+      '</section>';
+  }
+
+  // ---------- narrow ----------
+  function rails(e, kind) {
+    return D.lanes.map(function (l, i) {
+      var x = 9 + i * 9, st = laneVars(l) + 'left:' + x + 'px;';
+      var r = '<span class="ndt-rail' + (kind === 'gap' ? ' ndt-rail--gap' : '') + (S.off[l.id] ? ' is-off' : '') + '" style="' + st + '"></span>';
+      if (kind === 'item' && e.lanes.indexOf(l.id) >= 0) r += '<span class="ndt-rdot' + (e.isIdea ? ' is-idea' : '') + '" style="' + st + '"></span>';
+      return r;
+    }).join('') + (kind === 'item' && !e.lanes.length ? '<span class="ndt-ctx"></span>' : '');
+  }
+  function narrowList() {
+    var list = shown(), out = '', lastEra = null, lastY = null, gapAt = Number(D.settings.gapYears) || 40;
+    if (!list.length) return '<p class="ndt-empty">No entries match. Turn a lane back on to see more.</p>';
+    list.forEach(function (e) {
+      var era = eraOf(e.year);
+      if (lastY !== null && e.year - lastY >= gapAt) out += '<div class="ndt-row ndt-gap"><div class="ndt-rails" aria-hidden="true">' + rails(e, 'gap') + '</div><p>' + (e.year - lastY) + ' years pass</p></div>';
+      if (era && era !== lastEra) out += '<div class="ndt-row ndt-era"><div class="ndt-rails" aria-hidden="true">' + rails(e, 'era') + '</div><h3>' + esc(era) + '</h3></div>';
+      lastEra = era; lastY = e.year;
+      var open = S.open === e.id;
+      out += '<article class="ndt-row ndt-item" id="ndt-' + esc(e.id) + '" data-id="' + esc(e.id) + '"><div class="ndt-rails" aria-hidden="true">' + rails(e, 'item') + '</div>' +
+        '<div class="ndt-body"><h4><button type="button" class="ndt-head" data-act="toggle" data-id="' + esc(e.id) + '" aria-expanded="' + open + '" aria-controls="ndt-d-' + esc(e.id) + '">' +
+        '<span class="ndt-head-main"><span class="ndt-date"><b>' + esc(e.date) + '</b>' + (e.detail ? '<span>' + esc(e.detail) + '</span>' : '') + '</span>' +
+        '<span class="ndt-title">' + esc(e.title) + '</span><span class="ndt-meta">' + meta(e) + '</span></span>' + CHEV + '</button></h4>' +
+        '<div id="ndt-d-' + esc(e.id) + '"' + (open ? '' : ' hidden') + '>' + (open ? detail(e) : '') + '</div></div></article>';
+    });
+    return out;
+  }
+  function renderNarrow() {
+    var n = shown().length;
+    root.innerHTML = '<div class="ndt-bar"><div class="ndt-chips" role="group" aria-label="Filter by lane">' + chips() + '</div>' + strip(false) +
+      '<div class="ndt-count"><span aria-live="polite">' + countText(n) + '</span><a href="#ndt-key" data-act="key">How to read this</a></div></div>' +
+      '<div class="ndt-list">' + narrowList() + '</div>' + key();
+    here();
+  }
+  function refreshNarrow() { // filters changed: keep the chip row's scroll position
+    var bar = root.querySelector('.ndt-chips'), sx = bar ? bar.scrollLeft : 0;
+    renderNarrow();
+    bar = root.querySelector('.ndt-chips'); if (bar) bar.scrollLeft = sx;
+  }
+  function toggleNarrow(id) {
+    var prev = S.open;
+    S.open = prev === id ? '' : id;
+    [prev, S.open].forEach(function (x) {
+      if (!x) return;
+      var art = root.querySelector('#ndt-' + cssId(x)); if (!art) return;
+      var btn = art.querySelector('.ndt-head'), box = art.querySelector('#ndt-d-' + cssId(x)), on = S.open === x;
+      btn.setAttribute('aria-expanded', on); box.hidden = !on; box.innerHTML = on ? detail(byId(x)) : '';
+    });
+    root.querySelectorAll('.ndt-sdot').forEach(function (d) { d.classList.toggle('is-sel', d.getAttribute('data-id') === S.open); });
+  }
+  function cssId(id) { return id.replace(/[^\w-]/g, '\\$&'); }
+  function barBottom() {
+    var bar = root.querySelector('.ndt-bar');
+    return bar ? bar.getBoundingClientRect().bottom : 0;
+  }
+  function scrollToItem(id) {
+    var el = root.querySelector('#ndt-' + cssId(id)); if (!el) return;
+    var bar = root.querySelector('.ndt-bar'), h = bar ? bar.offsetHeight : 0;
+    var top = el.getBoundingClientRect().top + window.pageYOffset - h - parseFloat(getComputedStyle(root).getPropertyValue('--ndt-sticky-top') || 0) - 8;
+    window.scrollTo({ top: top, behavior: 'smooth' });
+  }
+  var hereRaf = 0;
+  function here() {
+    hereRaf = 0;
+    if (mode !== 'narrow') return;
+    var mark = root.querySelector('.ndt-here'); if (!mark) return;
+    var items = root.querySelectorAll('.ndt-item'), limit = barBottom() + 4, cur = null;
+    for (var i = 0; i < items.length; i++) { if (items[i].getBoundingClientRect().bottom > limit) { cur = items[i]; break; } }
+    var r = root.getBoundingClientRect();
+    if (!cur || r.top > window.innerHeight * 0.6 || r.bottom < limit + 40) { mark.hidden = true; return; }
+    mark.hidden = false; mark.style.left = xp(byId(cur.getAttribute('data-id')).year).toFixed(2) + '%';
+  }
+
+  // ---------- wide ----------
+  function wideList() {
+    var list = shown(), out = '', lastEra = null;
+    if (!list.length) return '<p class="ndt-empty">No entries match.</p>';
+    list.forEach(function (e) {
+      var era = eraOf(e.year);
+      if (era && era !== lastEra) out += '<div class="ndt-lera">' + esc(era) + '</div>';
+      lastEra = era;
+      out += '<button type="button" class="ndt-lrow" data-act="select" data-id="' + esc(e.id) + '" aria-current="' + (S.sel === e.id) + '"><b>' + esc(e.date) + '</b><span>' + esc(e.title) + '</span><span class="ndt-ldots" aria-hidden="true">' +
+        (e.lanes.length ? e.lanes.map(function (k) { var l = LANES[k]; return l ? '<i class="' + (e.isIdea ? 'is-idea' : '') + '" style="' + laneVars(l) + '"></i>' : ''; }).join('') : '') + '</span></button>';
+    });
+    return out;
+  }
+  function pane() {
+    var e = byId(S.sel) || shown()[0];
+    if (!e) return '';
+    return '<div class="ndt-date"><b>' + esc(e.date) + '</b>' + (e.detail ? '<span>' + esc(e.detail) + '</span>' : '') + '</div>' +
+      '<h4 id="ndt-' + esc(e.id) + '">' + esc(e.title) + '</h4><div class="ndt-meta">' + meta(e) + '</div>' + detail(e);
+  }
+  function renderWide(keepFocus) {
+    var list = shown(), n = list.length, lb = root.querySelector('.ndt-listbox'), st = lb ? lb.scrollTop : 0;
+    if (n && !list.some(function (e) { return e.id === S.sel; })) S.sel = list[0].id;
+    var active = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
+    var focusSel = active && active.name === 'q' ? 'q' : null;
+    root.innerHTML = '<div class="ndt-top"><span class="ndt-count"><span aria-live="polite">' + countText(n) + '</span> · <a href="#ndt-key" data-act="key">How to read this</a></span>' +
+      '<label class="ndt-search">' + SEARCH + '<span class="ndt-sr">Search the timeline</span><input type="search" name="q" value="' + esc(S.qRaw || '') + '" placeholder="Search events, people, places" autocomplete="off"></label></div>' +
+      '<div class="ndt-chips" role="group" aria-label="Filter by lane">' + chips() + '</div>' + strip(true) +
+      '<div class="ndt-panes"><div class="ndt-listbox" aria-label="Entries">' + wideList() + '</div><div class="ndt-pane" aria-live="polite">' + pane() + '</div></div>' + key();
+    lb = root.querySelector('.ndt-listbox'); if (lb && keepFocus) lb.scrollTop = st;
+    if (focusSel) { var inp = root.querySelector('input[name=q]'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+  function selectWide(id, scrollList) {
+    S.sel = id;
+    root.querySelector('.ndt-pane').innerHTML = pane();
+    root.querySelectorAll('.ndt-lrow').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-id') === id); });
+    root.querySelectorAll('.ndt-sdot').forEach(function (d) { d.classList.toggle('is-sel', d.getAttribute('data-id') === id); });
+    if (scrollList) {
+      var row = root.querySelector('.ndt-lrow[data-id="' + id + '"]'), lb = root.querySelector('.ndt-listbox');
+      if (row && lb) lb.scrollTop = row.offsetTop - lb.offsetTop - 44;
+    }
+  }
+
+  // ---------- events ----------
+  function render(keep) {
+    var a = document.activeElement, sel = null;
+    if (a && root.contains(a) && a.getAttribute('data-act')) sel = '[data-act="' + a.getAttribute('data-act') + '"]' + (a.getAttribute('data-k') ? '[data-k="' + a.getAttribute('data-k') + '"]' : '');
+    if (mode === 'wide') renderWide(keep); else if (keep) refreshNarrow(); else renderNarrow();
+    if (sel) { var b = root.querySelector(sel); if (b) b.focus({ preventScroll: true }); }
+  }
+  root.addEventListener('click', function (ev) {
+    var t = ev.target.closest('[data-act]'); if (!t || !root.contains(t)) return;
+    var act = t.getAttribute('data-act'), id = t.getAttribute('data-id');
+    if (act === 'lane') { var k = t.getAttribute('data-k'); S.off[k] = !S.off[k]; render(true); }
+    else if (act === 'local') { S.local = !S.local; render(true); }
+    else if (act === 'toggle') toggleNarrow(id);
+    else if (act === 'select') selectWide(id, false);
+    else if (act === 'jump') {
+      if (mode === 'wide') selectWide(id, true);
+      else { if (!visible(byId(id))) return; if (S.open !== id) toggleNarrow(id); scrollToItem(id); }
+    } else if (act === 'key') {
+      ev.preventDefault();
+      var k2 = root.querySelector('#ndt-key'); if (k2) window.scrollTo({ top: k2.getBoundingClientRect().top + window.pageYOffset - 16, behavior: 'smooth' });
+    } else if (act === 'copy') {
+      var url = location.href.split('#')[0] + '#ndt-' + id;
+      var done = function () { t.textContent = 'Link copied'; setTimeout(function () { t.textContent = 'Copy a link to this entry'; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+      else window.prompt('Copy this link:', url);
+    }
+  });
+  var qTimer = 0;
+  root.addEventListener('input', function (ev) {
+    if (ev.target.name !== 'q') return;
+    S.qRaw = ev.target.value;
+    clearTimeout(qTimer);
+    qTimer = setTimeout(function () {
+      S.q = S.qRaw.trim().toLowerCase();
+      var list = shown();
+      if (list.length && !list.some(function (e) { return e.id === S.sel; })) S.sel = list[0].id;
+      renderWide(false);
+    }, 150);
+  });
+  window.addEventListener('scroll', function () { if (!hereRaf) hereRaf = requestAnimationFrame(here); }, { passive: true });
+
+  function setMode() {
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    root.style.setProperty('--ndt-vw', vw + 'px');
+    var m = Math.min(1040, vw - 32) >= WIDE_AT ? 'wide' : 'narrow';
+    if (m === mode) return;
+    mode = m;
+    root.classList.toggle('is-wide', m === 'wide');
+    root.classList.toggle('is-narrow', m === 'narrow');
+    render(false);
+  }
+  function start(data) {
+    prepare(data);
+    setMode();
+    var rt = 0;
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(setMode, 120); });
+    if (S.fromHash) setTimeout(function () {
+      if (mode === 'narrow') scrollToItem(S.open);
+      else { selectWide(S.sel, true); root.scrollIntoView({ behavior: 'smooth' }); }
+    }, 60);
+  }
+  function fail(msg) { root.innerHTML = '<p class="ndt-status">' + esc(msg) + '</p>'; }
+
+  if (window.NDT_DATA) start(window.NDT_DATA);
+  else if (!src || /OWNER\/REPO/.test(src)) fail('Timeline not configured: set data-src to the timeline.json URL.');
+  else fetch(src, { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(start)
+    .catch(function () { fail('The timeline couldn’t load right now. Please try again in a few minutes.'); });
+})();
+</script>
