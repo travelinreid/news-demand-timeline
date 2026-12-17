@@ -26,6 +26,8 @@
     --ndt-line: rgba(23,25,28,.12); --ndt-line-2: rgba(23,25,28,.07);
     --ndt-panel: rgba(23,25,28,.04); --ndt-panel-2: rgba(23,25,28,.055); --ndt-hover: rgba(23,25,28,.03); --ndt-sel: rgba(23,25,28,.085);
     --ndt-bg: #FFFFFF; --ndt-warn-bg: rgba(200,80,30,.13); --ndt-warn: #8A2E12;
+    --ndt-on-ink: #FFFFFF; --ndt-pill: rgba(23,25,28,.07); --ndt-hatch: #E6E8EB;
+    --ndt-border: rgba(23,25,28,.18); --ndt-border-2: rgba(23,25,28,.22); --ndt-border-3: rgba(23,25,28,.32);
     --ndt-sticky-top: 0px;
     /* Width and position come from the theme: the root carries Ghost's
        kg-width-wide class, which every Ghost theme places in its own wide
@@ -35,6 +37,7 @@
     -webkit-text-size-adjust: 100%; }
   #ndt *, #ndt *::before, #ndt *::after { box-sizing: border-box; }
   #ndt p, #ndt h3, #ndt h4, #ndt ul { margin: 0; padding: 0; }
+  #ndt h3, #ndt h4 { color: inherit; }
   #ndt button { font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }
   #ndt a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   #ndt :focus-visible { outline: 2px solid var(--ndt-ink); outline-offset: 2px; border-radius: 4px; }
@@ -44,19 +47,19 @@
   /* ---- chips ---- */
   #ndt .ndt-chips { display: flex; gap: 8px; }
   #ndt .ndt-chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; flex: none;
-    border-radius: 999px; border: 1.5px solid rgba(23,25,28,.18); background: transparent; color: var(--ndt-muted);
+    border-radius: 999px; border: 1.5px solid var(--ndt-border); background: transparent; color: var(--ndt-muted);
     font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
   #ndt .ndt-chip[aria-pressed="true"] { border-color: var(--lane); background: var(--lane-soft); color: var(--ndt-ink); }
-  #ndt .ndt-chip-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #9AA0A6; flex: none; }
+  #ndt .ndt-chip-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ndt-border-3); flex: none; }
   #ndt .ndt-chip[aria-pressed="true"] .ndt-chip-dot { background: var(--lane); border-color: var(--lane); }
   #ndt .ndt-chip--local { color: var(--ndt-ink-2); }
-  #ndt .ndt-chip--local[aria-pressed="true"] { background: var(--ndt-ink); border-color: var(--ndt-ink); color: #FFF; }
+  #ndt .ndt-chip--local[aria-pressed="true"] { background: var(--ndt-ink); border-color: var(--ndt-ink); color: var(--ndt-on-ink); }
   #ndt .ndt-chip svg { flex: none; }
 
   /* ---- overview strip ---- */
   #ndt .ndt-strip { position: relative; }
   #ndt .ndt-band { position: absolute; top: 0; bottom: 0; left: 0;
-    background: repeating-linear-gradient(135deg, #E6E8EB 0 2px, transparent 2px 6px); }
+    background: repeating-linear-gradient(135deg, var(--ndt-hatch) 0 2px, transparent 2px 6px); }
   #ndt .ndt-srow { position: relative; }
   #ndt .ndt-sdot { position: absolute; border-radius: 50%; padding: 0; border: 0; background: var(--lane); }
   #ndt .ndt-sdot.is-idea { background: var(--ndt-bg); border: 1.5px solid var(--lane); }
@@ -71,10 +74,10 @@
 
   /* ---- confidence pills ---- */
   #ndt .ndt-conf { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px;
-    font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--ndt-ink-2); background: rgba(23,25,28,.07); }
-  #ndt .ndt-conf--debated { background: transparent; border: 1px solid #B9BEC4; }
+    font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; color: var(--ndt-ink-2); background: var(--ndt-pill); }
+  #ndt .ndt-conf--debated { background: transparent; border: 1px solid var(--ndt-border-3); }
   #ndt .ndt-conf--contested { background: var(--ndt-warn-bg); color: var(--ndt-warn); }
-  #ndt .ndt-conf--idea { background: transparent; border: 1px dashed #8A9096; }
+  #ndt .ndt-conf--idea { background: transparent; border: 1px dashed var(--ndt-border-3); }
 
   /* ---- entry detail (shared) ---- */
   #ndt .ndt-detail { display: flex; flex-direction: column; gap: 16px; }
@@ -102,14 +105,19 @@
   #ndt .ndt-key-conf li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; line-height: 1.45; color: var(--ndt-ink-2); }
   #ndt .ndt-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
   #ndt .ndt-btn { display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 16px; border-radius: 10px;
-    font-size: 15px; font-weight: 500; text-decoration: none; border: 1px solid rgba(23,25,28,.22); background: transparent; color: var(--ndt-ink); }
-  #ndt .ndt-btn--primary { background: var(--ndt-ink); border-color: var(--ndt-ink); color: #FFF; }
+    font-size: 15px; font-weight: 500; text-decoration: none; border: 1px solid var(--ndt-border-2); background: transparent; color: var(--ndt-ink); }
+  #ndt .ndt-btn--primary { background: var(--ndt-ink); border-color: var(--ndt-ink); color: var(--ndt-on-ink); }
   #ndt .ndt-updated { margin-top: 16px; font-size: 12px; color: var(--ndt-muted); }
 
   /* ================= narrow (phone) ================= */
-  /* On a dark page the card keeps its light palette; give it room to read as a card. */
-  #ndt.is-card { background: #FFFFFF; --ndt-bg: #FFFFFF; }
-  #ndt.is-card:not(.is-bleed) { padding: 20px; border-radius: 16px; }
+  /* Dark pages (the theme's dark mode): same transparent card, light ink and
+     translucent white tints. Lane colors are lightened in the script. */
+  #ndt.is-dark { --ndt-ink: #F2F0EA; --ndt-ink-2: #DAD7CF; --ndt-muted: #A9A59B;
+    --ndt-line: rgba(247,245,241,.16); --ndt-line-2: rgba(247,245,241,.09);
+    --ndt-panel: rgba(247,245,241,.05); --ndt-panel-2: rgba(247,245,241,.07); --ndt-hover: rgba(247,245,241,.045); --ndt-sel: rgba(247,245,241,.11);
+    --ndt-warn-bg: rgba(240,120,60,.18); --ndt-warn: #F2A27E; --ndt-on-ink: #1A1916; --ndt-pill: rgba(247,245,241,.10);
+    --ndt-hatch: rgba(247,245,241,.14); --ndt-border: rgba(247,245,241,.22); --ndt-border-2: rgba(247,245,241,.28); --ndt-border-3: rgba(247,245,241,.40);
+    --ndt-bg: #1A1916; }
   /* Phones only: run edge to edge (the text column is centered there). */
   #ndt.is-bleed { width: var(--ndt-vw, 100vw); max-width: none; margin-left: calc(50% - var(--ndt-vw, 100vw) / 2); margin-right: 0; }
   #ndt.is-narrow:not(.is-bleed) .ndt-chips { padding-left: 0; }
@@ -162,7 +170,7 @@
   #ndt .ndt-top .ndt-count { font-size: 13px; color: var(--ndt-muted); }
   #ndt .ndt-top .ndt-count a { color: var(--ndt-ink); }
   #ndt .ndt-search { display: flex; align-items: center; gap: 8px; height: 44px; width: 300px; max-width: 100%; padding: 0 12px;
-    border: 1px solid #C9CDD2; border-radius: 10px; color: var(--ndt-muted); }
+    border: 1px solid var(--ndt-border-2); border-radius: 10px; color: var(--ndt-muted); }
   #ndt .ndt-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 14px; color: var(--ndt-ink); }
   #ndt .ndt-search:focus-within { border-color: var(--ndt-ink); }
   #ndt.is-wide .ndt-chips { flex-wrap: wrap; margin-top: 12px; }
@@ -227,13 +235,16 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function safeUrl(u) { return /^(https?:|mailto:)/i.test(u || '') ? u : ''; }
-  function laneVars(l) { return '--lane:' + l.color + ';--lane-soft:' + l.soft + ';'; }
+  function laneVars(l) { return DARK ? '--lane:' + l.dark + ';--lane-soft:' + l.softDark + ';' : '--lane:' + l.color + ';--lane-soft:' + l.soft + ';'; }
   // ---------- colors: match the page ----------
   function hexRgb(hex) {
     var h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
     return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); });
   }
-  function soften(hex) { return 'rgba(' + hexRgb(hex).join(',') + ',.14)'; } // pressed-chip tint, any page color
+  function soften(hex, a) { return 'rgba(' + hexRgb(hex).join(',') + ',' + (a || 0.14) + ')'; } // pressed-chip tint, any page color
+  // Lane colors are chosen for light pages; on a dark page, lift each 40% toward white.
+  function lighten(hex) { return '#' + hexRgb(hex).map(function (v) { return ('0' + Math.round(v + (255 - v) * 0.4).toString(16)).slice(-2); }).join(''); }
+  var DARK = false;
   function rgbOf(str) {
     var m = (str || '').match(/rgba?\(([^)]+)\)/); if (!m) return null;
     var p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
@@ -255,14 +266,16 @@
     for (var el = root.parentElement; el; el = el.parentElement) { var c2 = rgbOf(getComputedStyle(el).backgroundColor); if (c2) return c2; }
     return null;
   }
+  // Light text around the card means a dark page. Returns true if that changed.
   function matchPage() {
-    // Light text around the card means a dark page: keep a white card there.
     var txt = rgbOf(getComputedStyle(root.parentElement || document.body).color) || [0, 0, 0];
-    var dark = lum(txt) > 0.5;
-    root.classList.toggle('is-card', dark);
-    var bg = dark ? null : pageBg();
-    if (bg && lum(bg) > 0.5) root.style.setProperty('--ndt-bg', 'rgb(' + bg.join(',') + ')');
+    var was = DARK;
+    DARK = lum(txt) > 0.5;
+    root.classList.toggle('is-dark', DARK);
+    var bg = pageBg();
+    if (bg && (DARK ? lum(bg) < 0.2 : lum(bg) > 0.5)) root.style.setProperty('--ndt-bg', 'rgb(' + bg.join(',') + ')');
     else root.style.removeProperty('--ndt-bg');
+    return was !== DARK;
   }
 
 
@@ -270,7 +283,7 @@
   function prepare(data) {
     D = data;
     D.settings = D.settings || {};
-    D.lanes.forEach(function (l) { l.soft = soften(l.color); LANES[l.id] = l; });
+    D.lanes.forEach(function (l) { l.soft = soften(l.color); l.dark = lighten(l.color); l.softDark = soften(l.dark, 0.2); LANES[l.id] = l; });
     D.entries.forEach(function (e) {
       e.isIdea = e.confidence === 'idea';
       e.hay = [e.title, e.how, e.case, e.counter, e.question, e.source, e.scope, e.type, e.date, e.detail].join(' ').toLowerCase();
@@ -583,7 +596,9 @@
     prepare(data);
     setMode();
     // Follow the theme's light/dark switch and the OS setting.
-    var recolor = function () { matchPage(); };
+    var check = function () { if (matchPage() && mode) render(true); }; // lane colors live in inline styles
+    // Check now and again after the theme's color transition settles.
+    var recolor = function () { check(); setTimeout(check, 450); };
     if (window.MutationObserver) {
       var mo = new MutationObserver(recolor);
       [document.documentElement, document.body].forEach(function (el) { mo.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-color-scheme'] }); });
