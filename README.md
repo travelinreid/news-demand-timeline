@@ -49,16 +49,15 @@ npm run preview    # then open http://localhost:8318/web/preview/ (centered colu
 2. **The Sheet.** Upload the `.xlsx` to Drive as a Google Sheet, then follow
    `apps-script/README.md` (script files, Script Properties, the preview web app).
    The token is a fine-grained PAT with Contents read/write on this repo only.
-3. **The post.** In Dispatches, add an HTML card and paste in all of
-   `web/timeline.html`, with its `data-src` set to
-   `https://raw.githubusercontent.com/OWNER/REPO/main/data/timeline.json`,
-   and its `data-suggest` set to the contact link for “Suggest an entry” and
+3. **The page.** In Dispatches, add an HTML card and paste in all of
+   `web/timeline.html` (its `data-src` already points at this repo's data),
+   then set its `data-suggest` to the contact link for “Suggest an entry” and
    “Tell me” (a `mailto:` address or a form URL). The contact link lives only
    in the post, never in this public repo or the published data; Validate
    flags any email address typed into a published cell.
-   Set that card to show on the web only, and add a second, email-only card
-   that links to the post: scripts don't run in newsletters, so the timeline
-   card would arrive empty.
+   On a page, that's all: Ghost never emails pages. If the timeline ever
+   goes in a post instead, set the card to show on the web only and add an
+   email-only card linking to it, since scripts don't run in newsletters.
 
 After that the loop is: edit the Sheet → **Timeline > Preview timeline** →
 **Publish to website**. Readers see changes within about five minutes.

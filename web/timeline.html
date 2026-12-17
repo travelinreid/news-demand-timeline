@@ -1,16 +1,15 @@
 <!-- ============================================================
      News Demand Timeline — Ghost embed
-     Paste this entire file into an HTML card in the Dispatches post.
-     Configure two attributes on the first <div> below:
-       data-src      the raw URL of data/timeline.json in the GitHub repo
-       data-suggest  where "Suggest an entry" and "Tell me" links go: a
-                     mailto: address or a form URL (blank hides them). It
-                     lives here, in the post, so it never enters the public
-                     repo or the published data.
+     Paste this entire file into an HTML card on the Dispatches page.
+     Then set ONE attribute on the first <div> below:
+       data-suggest  where "Suggest an entry" and "Tell me" links go:
+                     a mailto: address or a form URL (blank hides them).
+                     It lives only in Ghost, never in the public repo.
+     data-src already points at this repo's published timeline.json.
      Self-contained: no external scripts, fonts or stylesheets. It only
      fetches the JSON (and links to the CSV next to it).
      ============================================================ -->
-<div id="ndt" class="ndt kg-width-wide" data-src="https://raw.githubusercontent.com/OWNER/REPO/main/data/timeline.json" data-suggest="">
+<div id="ndt" class="ndt kg-width-wide" data-src="https://raw.githubusercontent.com/travelinreid/news-demand-timeline/main/data/timeline.json" data-suggest="">
   <p class="ndt-status">Loading the timeline…</p>
   <noscript><p class="ndt-status">This interactive timeline needs JavaScript. The underlying data is published as a CSV in the timeline’s GitHub repository.</p></noscript>
 </div>
