@@ -441,11 +441,15 @@
     var bar = root.querySelector('.ndt-bar');
     return bar ? bar.getBoundingClientRect().bottom : 0;
   }
+  // Height of whatever stays pinned at the top while scrolling: the theme's
+  // own sticky header (--ndt-sticky-top) plus, on phones, the lane bar.
+  function pinnedHeight() {
+    var bar = mode === 'narrow' ? root.querySelector('.ndt-bar') : null;
+    return (bar ? bar.offsetHeight : 0) + (parseFloat(getComputedStyle(root).getPropertyValue('--ndt-sticky-top')) || 0);
+  }
   function scrollToItem(id) {
     var el = root.querySelector('#ndt-' + cssId(id)); if (!el) return;
-    var bar = root.querySelector('.ndt-bar'), h = bar ? bar.offsetHeight : 0;
-    var top = el.getBoundingClientRect().top + window.pageYOffset - h - parseFloat(getComputedStyle(root).getPropertyValue('--ndt-sticky-top') || 0) - 8;
-    window.scrollTo({ top: top, behavior: 'smooth' });
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - pinnedHeight() - 8, behavior: 'smooth' });
   }
   var hereRaf = 0;
   function here() {
@@ -520,7 +524,7 @@
       else { if (!visible(byId(id))) return; if (S.open !== id) toggleNarrow(id); scrollToItem(id); }
     } else if (act === 'key') {
       ev.preventDefault();
-      var k2 = root.querySelector('#ndt-key'); if (k2) window.scrollTo({ top: k2.getBoundingClientRect().top + window.pageYOffset - 16, behavior: 'smooth' });
+      var k2 = root.querySelector('#ndt-key'); if (k2) window.scrollTo({ top: k2.getBoundingClientRect().top + window.pageYOffset - pinnedHeight() - 16, behavior: 'smooth' });
     } else if (act === 'copy') {
       var url = location.href.split('#')[0] + '#ndt-' + id;
       var done = function () { t.textContent = 'Link copied'; setTimeout(function () { t.textContent = 'Copy a link to this entry'; }, 2000); };
