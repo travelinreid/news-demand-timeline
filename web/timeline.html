@@ -452,8 +452,26 @@
     window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - pinnedHeight() - 8, behavior: 'smooth' });
   }
   var hereRaf = 0;
+  // The theme's own pinned header (Dispatches shows one once you scroll):
+  // anything fixed or sticky at the top of the window over the card. The
+  // lane bar pins below it instead of underneath it.
+  var headerPx = -1;
+  function themeHeader() {
+    var r = root.getBoundingClientRect(), x = Math.min(Math.max(r.left + 24, 1), window.innerWidth - 2), bottom = 0;
+    if (!document.elementsFromPoint) return 0;
+    document.elementsFromPoint(x, 2).forEach(function (el) {
+      if (root.contains(el)) return;
+      var pos = getComputedStyle(el).position;
+      if (pos !== 'fixed' && pos !== 'sticky') return;
+      var b = el.getBoundingClientRect();
+      if (b.top <= 2 && b.bottom > bottom && b.bottom < window.innerHeight / 3) bottom = b.bottom;
+    });
+    return Math.round(bottom);
+  }
   function here() {
     hereRaf = 0;
+    var h = themeHeader();
+    if (h !== headerPx) { headerPx = h; root.style.setProperty('--ndt-sticky-top', h + 'px'); }
     if (mode !== 'narrow') return;
     var mark = root.querySelector('.ndt-here'); if (!mark) return;
     var items = root.querySelectorAll('.ndt-item'), limit = barBottom() + 4, cur = null;
