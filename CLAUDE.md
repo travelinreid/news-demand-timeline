@@ -29,8 +29,13 @@ belong in the Sheet.
   fonts or stylesheets; all CSS scoped under `#ndt`; it must work both from
   `data-src` (the post) and from `window.NDT_DATA` (the Sheet's preview).
 - Entry IDs are public link anchors (`#ndt-<id>`); never rename them in bulk.
-- Phone first. Check changes at 390px wide and at desktop width
-  (`npm run preview`), and keep touch targets at least 44px.
+- Never size or position the root from the viewport: Dispatches uses a theme
+  with sidebars, so the text column is not centered in the window. The root
+  carries `kg-width-wide` and the theme places it; layout mode follows the
+  root's own width. Only phones (< 600px) break out to full width.
+- Phone first. Check changes at 390px, and at desktop width in both harnesses
+  (`web/preview/index.html` and `web/preview/sidebar.html`); keep touch
+  targets at least 44px.
 
 ## Commands
 

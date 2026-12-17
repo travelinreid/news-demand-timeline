@@ -8,7 +8,10 @@
   /* A stand-in for a Ghost post page: a centered ~720px content column. */
   body { margin: 0; background: #fff; color: #17191C; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   header { display: flex; justify-content: space-between; align-items: center; height: 60px; padding: 0 20px; border-bottom: 1px solid #EEF0F2; font-weight: 600; }
-  .gh-content { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  /* Ghost-style content grid: text in "main", .kg-width-wide cards in "wide". */
+  .gh-content { display: grid; grid-template-columns: [full-start] minmax(20px, 1fr) [wide-start] minmax(0, 160px) [main-start] min(720px, calc(100% - 40px)) [main-end] minmax(0, 160px) [wide-end] minmax(20px, 1fr) [full-end]; padding: 32px 0 80px; }
+  .gh-content > * { grid-column: main-start / main-end; min-width: 0; }
+  .gh-content > .kg-width-wide { grid-column: wide-start / wide-end; }
   .kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #8A2E12; }
   h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(32px, 6vw, 52px); line-height: 1.05; margin: 10px 0 14px; }
   .dek, .gh-content > p { font-family: Georgia, serif; font-size: 19px; line-height: 1.55; color: #3D434A; }
@@ -27,11 +30,16 @@
 <script>
   // Load the embed exactly as pasted into Ghost, pointed at the local data.
   fetch('../timeline.html').then(function (r) { return r.text(); }).then(function (html) {
-    var slot = document.getElementById('slot');
-    slot.innerHTML = html.replace(/data-src="[^"]*"/, 'data-src="../../data/timeline.json"');
-    slot.querySelectorAll('script').forEach(function (old) {
-      var s = document.createElement('script'); s.textContent = old.textContent; old.replaceWith(s);
+    // Ghost puts an HTML card's markup directly in the content element, so
+    // swap the slot for the card's nodes (theme selectors like
+    // .gh-content > .kg-width-wide must match the timeline itself).
+    var slot = document.getElementById('slot'), tmp = document.createElement('div');
+    tmp.innerHTML = html.replace(/data-src="[^"]*"/, 'data-src="../../data/timeline.json"');
+    Array.prototype.slice.call(tmp.childNodes).forEach(function (n) {
+      if (n.nodeName === 'SCRIPT') { var s = document.createElement('script'); s.textContent = n.textContent; n = s; }
+      slot.parentNode.insertBefore(n, slot);
     });
+    slot.remove();
   });
 </script>
 </body>

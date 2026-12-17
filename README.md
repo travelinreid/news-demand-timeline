@@ -38,7 +38,8 @@ through the contents API. No GitHub Actions are involved.
 npm install
 npm run build      # .xlsx → data/timeline.json + .csv, with validation
 npm test
-npm run preview    # then open http://localhost:8318/web/preview/
+npm run preview    # then open http://localhost:8318/web/preview/ (centered column)
+                   # or /web/preview/sidebar.html (sidebar layout, like Dispatches)
 ```
 
 ## Setup checklist (one time)
@@ -66,9 +67,10 @@ After that the loop is: edit the Sheet → **Timeline > Preview timeline** →
 
 `web/timeline.html` has no dependencies and scopes all its CSS under `#ndt`.
 It inherits the theme's fonts (`--gh-font-heading` / `--gh-font-body` when the
-Ghost theme sets them, otherwise whatever the post uses), breaks out of the
-text column to a 1040px card on desktop and to full width on phones, and
-switches layout by the space it has:
+Ghost theme sets them, otherwise whatever the post uses). Its root carries
+Ghost's `kg-width-wide` class, so the theme decides how wide it runs, the same
+as a wide image card; on phones it runs edge to edge. It picks its layout from
+the width the theme actually gives it, not the window's:
 
 - **Phone:** lane chips and an overview strip stay pinned while you scroll;
   entries expand in place; rails down the left show each entry's lanes; a
