@@ -33,11 +33,13 @@ belong in the Sheet.
   with sidebars, so the text column is not centered in the window. The root
   carries `kg-width-wide` and the theme places it; layout mode follows the
   root's own width. Only phones (< 600px) break out to full width.
-- Colors follow the page: on load the script adopts the first opaque
-  background behind the card when it is light, derives panel/line/hover tints
-  from it, and re-checks when the theme's light/dark switch flips. On a dark
-  page it stays a padded white card (no dark palette yet). Use the
-  `--ndt-*` tokens, never literal light grays.
+- Colors follow the page: the card is transparent and its panels, lines and
+  hover states are translucent ink, so any light page color shows through.
+  `--ndt-bg` (set by the script to its best guess at the page color) is only
+  for spots that must be opaque: the pinned bar on phones, hollow dots, the
+  sticky era headers. Light text around the card means a dark page, where it
+  stays a padded white card (no dark palette yet). Use the `--ndt-*` tokens,
+  never literal light grays.
 - Phone first. Check changes at 390px, and at desktop width in both harnesses
   (`web/preview/index.html` and `web/preview/sidebar.html`); keep touch
   targets at least 44px.
