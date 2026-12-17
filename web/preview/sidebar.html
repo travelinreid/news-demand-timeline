@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local preview — sidebar theme layout (like Dispatches)</title>
+<!-- Off-white page like Dispatches. Add ?dark to try the theme's dark mode. -->
 <style>
   /* Stand-in for the Dispatches theme: nav sidebar, post-list panel, then the
      content pane. The content column is NOT centered in the window, which is
      what broke the first version's viewport-based breakout. */
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #17191C; }
+  :root { --page: #F7F6F2; --side: #EFEDE6; --text: #17191C; }
+  html.dark-mode { --page: #1C1C1A; --side: #252522; --text: #EDEDEA; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--page); }
   .shell { display: grid; grid-template-columns: 220px 310px minmax(0, 1fr); min-height: 100vh; }
-  .nav, .list { background: #F4F3EF; border-right: 1px solid #E3E0D8; padding: 24px 20px; font-size: 15px; }
+  .nav, .list { background: var(--side); border-right: 1px solid rgba(128,128,128,.25); padding: 24px 20px; font-size: 15px; }
   .gh-content { display: grid; grid-template-columns: [full-start] minmax(4vmin, 1fr) [wide-start] minmax(0, 120px) [main-start] min(640px, calc(100% - 8vmin)) [main-end] minmax(0, 120px) [wide-end] minmax(4vmin, 1fr) [full-end]; padding: 40px 0 80px; align-content: start; }
   .gh-content > * { grid-column: main-start / main-end; min-width: 0; max-width: 100%; }
   .gh-content > .kg-width-wide { grid-column: wide-start / wide-end; }
   h1 { font-size: 40px; line-height: 1.1; margin: 0 0 12px; }
-  .gh-content > p { font-size: 19px; line-height: 1.55; color: #3D434A; }
+  .gh-content > p { font-size: 19px; line-height: 1.55; opacity: .8; }
   @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .nav, .list { display: none; } }
 </style>
 </head>
@@ -31,6 +34,7 @@
   </main>
 </div>
 <script>
+  if (/[?&]dark\b/.test(location.search)) document.documentElement.classList.add('dark-mode');
   fetch('../timeline.html').then(function (r) { return r.text(); }).then(function (html) {
     // Ghost puts an HTML card's markup directly in the content element, so
     // swap the slot for the card's nodes (theme selectors like
