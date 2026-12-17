@@ -67,7 +67,19 @@ function problemsFromGrids(grids) {
   }
   if (published === 0) p.push('No rows have Publish = Yes — publishing would empty the timeline.');
 
-  var s = parseSettings(grids.settings);
-  if (s.suggestUrl && !/^(https?:\/\/|mailto:)\S+$/i.test(s.suggestUrl)) p.push('Settings: "Suggest link" should be a mailto: address or a https:// link.');
+  // Everything published lands in a public GitHub repo: keep email addresses out.
+  var bundle = null;
+  try { bundle = bundleFromGrids(grids, new Date(0)); } catch (e) { /* reported above */ }
+  if (bundle) {
+    var EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+    bundle.entries.forEach(function (e) {
+      Object.keys(e).forEach(function (k) {
+        if (typeof e[k] === 'string' && EMAIL.test(e[k])) p.push('Entry "' + e.id + '": "' + k + '" contains an email address, which would be published to the public repo.');
+      });
+    });
+    Object.keys(bundle.settings).forEach(function (k) {
+      if (typeof bundle.settings[k] === 'string' && EMAIL.test(bundle.settings[k])) p.push('Settings: "' + k + '" contains an email address, which would be published to the public repo.');
+    });
+  }
   return p;
 }

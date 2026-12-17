@@ -14,6 +14,8 @@ Google Sheet ──"Timeline > Publish"──▶ data/timeline.json ──▶ fe
 The Sheet is the source of truth. Nobody edits the post to update the
 timeline; the post is a view of the Sheet. `News Demand Timeline.xlsx` is the
 starting snapshot to upload to Drive, and after that a development copy only.
+This repo is public, so the snapshot's *Private notes* column is kept empty
+(a test enforces it); private notes live only in the Google Sheet.
 
 The pattern follows LJF's `public-meeting-directory`: an Apps Script menu with
 Preview → Validate → Publish, and Publish commits the data straight to GitHub
@@ -48,7 +50,11 @@ npm run preview    # then open http://localhost:8318/web/preview/
    The token is a fine-grained PAT with Contents read/write on this repo only.
 3. **The post.** In Dispatches, add an HTML card and paste in all of
    `web/timeline.html`, with its `data-src` set to
-   `https://raw.githubusercontent.com/OWNER/REPO/main/data/timeline.json`.
+   `https://raw.githubusercontent.com/OWNER/REPO/main/data/timeline.json`,
+   and its `data-suggest` set to the contact link for “Suggest an entry” and
+   “Tell me” (a `mailto:` address or a form URL). The contact link lives only
+   in the post, never in this public repo or the published data; Validate
+   flags any email address typed into a published cell.
    Set that card to show on the web only, and add a second, email-only card
    that links to the post: scripts don't run in newsletters, so the timeline
    card would arrive empty.

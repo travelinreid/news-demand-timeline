@@ -1,8 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-11-06T18:11:04.940Z",
+  "generated": "2026-12-17T15:02:50.897Z",
   "settings": {
-    "suggestUrl": "",
     "showCsv": true,
     "compressBefore": 1930,
     "gapYears": 40,

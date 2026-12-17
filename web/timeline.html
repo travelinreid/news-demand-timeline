@@ -1,12 +1,16 @@
 <!-- ============================================================
      News Demand Timeline — Ghost embed
      Paste this entire file into an HTML card in the Dispatches post.
-     ONE thing to configure: data-src on the first <div> below — the raw
-     URL of data/timeline.json in the timeline's GitHub repo.
+     Configure two attributes on the first <div> below:
+       data-src      the raw URL of data/timeline.json in the GitHub repo
+       data-suggest  where "Suggest an entry" and "Tell me" links go: a
+                     mailto: address or a form URL (blank hides them). It
+                     lives here, in the post, so it never enters the public
+                     repo or the published data.
      Self-contained: no external scripts, fonts or stylesheets. It only
      fetches the JSON (and links to the CSV next to it).
      ============================================================ -->
-<div id="ndt" class="ndt" data-src="https://raw.githubusercontent.com/OWNER/REPO/main/data/timeline.json">
+<div id="ndt" class="ndt" data-src="https://raw.githubusercontent.com/OWNER/REPO/main/data/timeline.json" data-suggest="">
   <p class="ndt-status">Loading the timeline…</p>
   <noscript><p class="ndt-status">This interactive timeline needs JavaScript. The underlying data is published as a CSV in the timeline’s GitHub repository.</p></noscript>
 </div>
@@ -200,7 +204,7 @@
   var FLAG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4h13l-2 4 2 4H4"/></svg>';
   var SEARCH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
 
-  var D, LANES = {}, S = { off: {}, local: false, q: '', open: '', sel: '' }, mode = '', src = root.getAttribute('data-src') || '';
+  var D, LANES = {}, S = { off: {}, local: false, q: '', open: '', sel: '' }, mode = '', src = root.getAttribute('data-src') || '', suggest = safeUrl(root.getAttribute('data-suggest') || '');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -293,7 +297,7 @@
     return e.lanes.length ? e.lanes.map(function (k) { return LANES[k] ? LANES[k].name : k; }).join(' + ') : 'Context';
   }
   function tellUrl(e) {
-    var u = safeUrl(D.settings.suggestUrl);
+    var u = suggest;
     if (!u) return '';
     return /^mailto:/i.test(u) ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'subject=' + encodeURIComponent('Timeline: ' + e.title) : u;
   }
@@ -317,7 +321,7 @@
   }
   function key() {
     var csv = D.settings.showCsv !== false && src ? src.replace(/\.json(\?.*)?$/, '.csv') : '';
-    var sug = safeUrl(D.settings.suggestUrl);
+    var sug = suggest;
     var updated = D.generated ? new Date(D.generated) : null;
     return '<section class="ndt-key" id="ndt-key" aria-labelledby="ndt-key-h"><h3 id="ndt-key-h">How to read this</h3>' +
       (D.settings.keyIntro ? '<p class="ndt-key-intro">' + esc(D.settings.keyIntro) + '</p>' : '') +

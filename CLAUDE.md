@@ -24,6 +24,7 @@ belong in the Sheet.
 - The **Private notes** column must never reach `timeline.json` or
   `timeline.csv`. The bundler reads columns by header name and simply has no
   mapping for it; keep it that way. A test guards this.
+  The repo is public: the committed `.xlsx` keeps that column empty (tested).
 - `web/timeline.html` is pasted into a Ghost HTML card: no external scripts,
   fonts or stylesheets; all CSS scoped under `#ndt`; it must work both from
   `data-src` (the post) and from `window.NDT_DATA` (the Sheet's preview).

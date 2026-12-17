@@ -19,6 +19,9 @@
  *   GITHUB_BRANCH   — optional, default "main"
  *   GITHUB_DATA_DIR — optional, default "data"
  *   WEB_APP_URL     — the preview web app's URL (Deploy > Manage deployments)
+ *   SUGGEST_URL     — optional: the same mailto:/form link set on the Ghost
+ *                     card's data-suggest, so the preview shows those links.
+ *                     Script Properties are private; this never reaches GitHub.
  */
 
 function onOpen() {
@@ -79,7 +82,10 @@ function buildPreviewHtml() {
   if (res.getResponseCode() !== 200) {
     throw new Error('Could not fetch the renderer (HTTP ' + res.getResponseCode() + ' for ' + rendererUrl + '). Is GITHUB_REPO right, and is the repo public?');
   }
-  var renderer = res.getContentText().replace(/data-src="[^"]*"/, 'data-src="' + rawUrl(cfg, cfg.jsonPath) + '"');
+  var suggest = htmlEscape(PropertiesService.getScriptProperties().getProperty('SUGGEST_URL') || '').replace(/"/g, '&quot;');
+  var renderer = res.getContentText()
+    .replace(/data-src="[^"]*"/, 'data-src="' + rawUrl(cfg, cfg.jsonPath) + '"')
+    .replace(/data-suggest="[^"]*"/, 'data-suggest="' + suggest + '"');
 
   var note = '<div style="margin:0 0 14px;padding:8px 14px;border:2px dashed #c4c4c4;border-radius:8px;background:#f7f7f7;' +
     'color:#555;font:13px/1.4 Helvetica,Arial,sans-serif"><strong>Preview</strong> — ' + bundle.entries.length +

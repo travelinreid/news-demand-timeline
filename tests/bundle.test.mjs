@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { loadAppsScript, readWorkbookGrids } from '../scripts/load-apps-script.mjs';
 
@@ -77,4 +78,25 @@ test('CSV quotes commas and quotes', () => {
   const lines = csv.trim().split('\r\n');
   assert.equal(lines[0].split(',').length, 16);
   assert.match(csv, /"[^"]*,[^"]*"/);
+});
+
+test('the committed .xlsx snapshot carries no private notes (the repo is public)', async () => {
+  const { default: readXlsxFile } = await import('read-excel-file/node');
+  const rows = await readXlsxFile(fileURLToPath(new URL('../News Demand Timeline.xlsx', import.meta.url)), { sheet: 'Entries' });
+  const col = rows[0].findIndex((h) => /^private notes/i.test(String(h || '')));
+  assert.ok(col >= 0, 'Private notes column exists');
+  assert.deepEqual(rows.slice(1).map((r) => r[col]).filter((v) => v !== null && v !== ''), []);
+});
+
+test('no email addresses reach the published JSON or CSV', () => {
+  const b = gs.bundleFromGrids(grids, NOW);
+  const out = JSON.stringify(b) + gs.csvFromBundle(b);
+  assert.doesNotMatch(out, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  assert.ok(!('suggestUrl' in b.settings));
+});
+
+test('validator flags an email address typed into a published cell', () => {
+  const g = clone(grids);
+  g.entries[3][13] = 'Write to someone@example.org';
+  assert.match([...gs.problemsFromGrids(g)].join('\n'), /contains an email address/);
 });

@@ -10,7 +10,9 @@
  *
  * Shape:
  * { schema: 1, generated: ISO date,
- *   settings: { suggestUrl, showCsv, compressBefore, gapYears, keyIntro },
+ *   settings: { showCsv, compressBefore, gapYears, keyIntro },
+ *   (The suggest/contact link is set on the Ghost card, not here, so no
+ *   address ever enters the public repo.)
  *   lanes:   [{ id, name, color, def }],
  *   eras:    [{ start, label }],
  *   entries: [{ id, year, date, detail, title, lanes: [laneId], scope, local, type,
@@ -114,7 +116,6 @@ function parseEras(grid) {
 }
 
 var SETTING_KEYS = {
-  'suggest link': 'suggestUrl',
   'show csv download': 'showCsv',
   'compress years before': 'compressBefore',
   'gap marker years': 'gapYears',
@@ -122,7 +123,7 @@ var SETTING_KEYS = {
 };
 
 function parseSettings(grid) {
-  var s = { suggestUrl: '', showCsv: true, compressBefore: 1930, gapYears: 40, keyIntro: '' };
+  var s = { showCsv: true, compressBefore: 1930, gapYears: 40, keyIntro: '' };
   if (!grid) return s;
   for (var r = 0; r < grid.length; r++) {
     var key = SETTING_KEYS[clean(grid[r][0]).toLowerCase()];

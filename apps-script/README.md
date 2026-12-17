@@ -28,6 +28,9 @@ involved.
    - `GITHUB_TOKEN` — a fine-grained personal access token whose only
      permission is **Contents: Read and write** on this one repo.
    - Optional: `GITHUB_BRANCH` (default `main`), `GITHUB_DATA_DIR` (default `data`).
+   - Optional: `SUGGEST_URL` — the same contact link as the Ghost card's
+     `data-suggest`, so the preview shows the suggest links. Script Properties
+     are private; it never reaches GitHub.
 6. **Deploy the preview page**: **Deploy > New deployment**, gear > **Web app**,
    *Execute as: Me*, *Who has access: Anyone with a Google account*. Copy the
    web app URL into a Script Property named `WEB_APP_URL`. If preview code in
